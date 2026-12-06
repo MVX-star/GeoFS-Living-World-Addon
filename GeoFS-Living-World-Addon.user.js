@@ -37,7 +37,7 @@
     rare: true,          // rare vehicles: supercars, cruise ships and famous trains
     rareCars: true, rareTrains: true, rareShips: true,
     rareHl: false,        // yellow ring (and an arrow at the screen edge) on every rare vehicle, however far away
-    rareFreq: 1,         // 1 = normal rarity, 0 = none, 20 = a lot of them (handy for finding them)
+    rareFreq: 1,         // 1 = normal rarity, 0 = none, 20 = a lot of them
     rareTier: { uncommon: 3, rare: 3, veryrare: 0.8, legendary: 0.3 },   // % of the trains / ships that are rare, per tier (cars get a much smaller share)
     maxDrawn: 500,      // cars actually drawn (nearest first); lower this if it lags
     heightOffset: 0,    // metres added to terrain height (calibrate if cars float or sink)
@@ -68,7 +68,7 @@
   const cfg = Object.assign({}, DEFAULTS, loadCfg());
   cfg.rareTier = Object.assign({}, DEFAULTS.rareTier, cfg.rareTier || {});
   cfg.nightDark = 85; cfg.lightFx = true; cfg.bloom = false;     // no longer in the menu: fixed values
-  if (cfg.maxCars > 10000) cfg.maxCars = 10000;   // slider stops at 10,000 again
+  if (cfg.maxCars > 10000) cfg.maxCars = 10000;
   // trains and boats are always part of the addon; the Max sliders set how many (0 = none)
   function syncKinds() { cfg.trains = cfg.maxTrains > 0; cfg.boats = cfg.maxBoats > 0; }
   syncKinds();
@@ -86,8 +86,7 @@
     } catch (e) { /* ignore */ }
   }
 
-  // Public Overpass servers (tried in rotation). The last two are listed on the OSM wiki but I could not
-  // test them from my side; if one is dead the script just moves on to the next.
+  // Public Overpass servers, tried in rotation. If one is down the script moves on to the next.
   const ENDPOINTS = [
     'https://overpass-api.de/api/interpreter',
     'https://overpass.kumi.systems/api/interpreter',
@@ -176,7 +175,7 @@
     const wayOwner = new Map();   // way id -> tile key
     const nodeIndex = new Map();  // node id -> [{way, i}]
     // Two layers: big tiles for main roads (few requests), small tiles for local streets (the data
-    // per tile is huge, so one big tile used to time out and local roads never appeared).
+    // per tile is huge, so one big tile can time out and the local roads would never appear).
     const LAYERS = {
       near:  { size: 0.03, cls: 'motorway|trunk|primary|secondary|tertiary', timeout: 30 },   // quick start: cars within seconds
       main:  { size: 0.10, cls: 'motorway|trunk|primary|secondary|tertiary', timeout: 50 },   // big tiles = few requests
@@ -289,7 +288,7 @@
       tiles.forEach(function (t) {
         if (t.vec) { if (t.state === 'loading' && now - t.startedAt > 90000) t.state = 'queued'; }
         else if (t.state === 'loading' && now - t.startedAt > 35000) { lastMsg = 'request hung 35s'; fail(t); }
-        if (t.state === 'failed' && now - t.failedAt > 60000) { t.state = 'queued'; t.retries = 0; }  // try again later
+        if (t.state === 'failed' && now - t.failedAt > 60000) { t.state = 'queued'; t.retries = 0; }
       });
       const p = playerPos();
       let started = 0;
@@ -317,7 +316,7 @@
       cacheGet(t.key, function (specs) {
         if (tiles.get(t.key) !== t || t.state !== 'loading') return;
         if (specs) { addWays(t, specs); t.state = 'done'; cacheHits++; poolDirty = true; return; }
-        if (inflight >= maxInflight || Date.now() < nextFetchAt) { t.state = 'queued'; return; }  // wait for a free slot
+        if (inflight >= maxInflight || Date.now() < nextFetchAt) { t.state = 'queued'; return; }
         netFetch(t);
       });
     }
@@ -477,7 +476,6 @@
     // Fast map tiles (OpenFreeMap vector tiles: OpenStreetMap data cut into ready-made tiles)
     // A tile is a small file on a CDN, so it loads in a fraction of a second. Overpass (which has to
     // search the whole OpenStreetMap database for every request) stays as the backup.
-    // MVT-BEGIN
     // A small reader for Mapbox Vector Tiles (protobuf): only what road / rail data needs
     function mvtVarint(buf, st) {
       let r = 0, m = 1, b;
@@ -713,7 +711,6 @@
       snapJunctions(out.main.concat(out.local));
       return out;
     }
-    // MVT-END
 
     // Fast tile loading and the fallback to Overpass
     const TILEJSON_URL = 'https://tiles.openfreemap.org/planet';
@@ -1060,8 +1057,8 @@
     // Vehicle types: each is built from simple boxes (no interiors, no logos)
     // Axes: +x = forward, y = left, z = up, origin on the ground at the vehicle's middle.
     // Colour kinds: p paint, g glass, t tyre, l light grey (cargo), d dark grey, h headlight, r taillight, s hubcap
-    // lod: 'f' = only in the full-detail model, 'm' = only in the simplified model (about the look you
-    // see from 30,000 ft), undefined = in both. pitch = tilt in radians (for sloped windscreens).
+    // lod: 'f' = only in the full-detail model, 'm' = only in the simplified model (the distant look, about
+    // 30,000 ft), undefined = in both. pitch = tilt in radians (for sloped windscreens).
     const KIND_COLOR = {};
     const KIND_CSS = { g: '#1c2430', t: '#101010', l: '#d9dce1', d: '#3a3f46', h: '#fff6d0', r: '#b01616', s: '#aeb4bc', k: '#eef6fb', m: '#b9bec6', o: '#e8731a',
       x1: '#a3262a', x2: '#2a5aa0', x3: '#d8a21c', x4: '#2f7d4f', x5: '#c9ccd1', x6: '#c96a1b', x7: '#0b2a5b' };
@@ -1475,7 +1472,7 @@
       return SHIP[pick];
     }
 
-    // Rare vehicles (RARE-BEGIN)
+    // Rare vehicles
     // Exotic supercars, cruise ships and famous trains. They use the normal spawners: a spawn
     // occasionally rolls "rare" first. Where (region / port / route) is checked before anything is
     // built, every model is only created the first time it is picked, and rare ones stay rare.
@@ -1965,7 +1962,7 @@
       lazyDef(SHIP, [d.sname], function () { cruise(d.sname, d.o); });
       return d;
     });
-    // Titanic (a suggestion from BOEINGFAN2, who is credited in the label). One ship, only on her real route across the
+    // Titanic (suggested by BOEINGFAN2, credited in the highlighter label). One ship, only on her real route across the
     // North Atlantic (Fastnet Rock to the spot where she sank). The open ocean has no map data, so the route is built here.
     const TITANIC = { id: 'titanic', name: 'Titanic by BOEINGFAN2', tier: 'legendary', cat: 'boat', sname: 'titanic' };
     lazyDef(SHIP, ['titanic'], function () {
@@ -2050,7 +2047,6 @@
       cars.forEach(function (c) { if (c.rare) n[c.rare.name] = (n[c.rare.name] || 0) + 1; });
       return Object.keys(n).map(function (k) { return k + (n[k] > 1 ? ' x' + n[k] : ''); }).join(', ');
     }
-    /* (RARE-END) */
 
     // Pools of 3D models, created on demand and reused for whichever cars are nearest
     // Level 0 = full model (per type), level 1 = no small details (per type),
@@ -2168,7 +2164,7 @@
     const beamPools = {};
     const allBeams = [];
     function beamParts(t) {
-      const fx = t.L / 2 + t.cx, rx = -t.L / 2 + t.cx;          // front and rear ends of the vehicle
+      const fx = t.L / 2 + t.cx, rx = -t.L / 2 + t.cx;
       const y = t.W / 2 - 0.35;
       const col = function (hex, a) { const c = Cesium.Color.fromCssColorString(hex); c.alpha = a; return c; };
       const defs = [];
@@ -2565,7 +2561,7 @@
       return true;
     }
 
-    // Titanic: at most one alive. Appears on her route a few km from you (inside the boat reach), sailing west towards the iceberg.
+    // Titanic: at most one alive. Appears on her route a few km from you (inside the boat reach), sailing west.
     function spawnTitanic() {
       for (let k = 0; k < cars.length; k++) if (cars[k].rare && cars[k].rare.id === 'titanic') return false;
       const p = playerPos(), R = reachM('boat'), pts = TITANIC_ROUTE.pts, ok = [];
@@ -2741,7 +2737,7 @@
         const key = c.way.id * 4096 + (c.dir > 0 ? 2048 : 0) + Math.round(c.laneOff * 10) + 700;
         let b = buckets.get(key);
         if (!b) { b = []; buckets.set(key, b); }
-        c.prog = (c.way.cum[c.i] + c.dir * c.s) * c.dir;     // distance travelled in its direction of travel
+        c.prog = (c.way.cum[c.i] + c.dir * c.s) * c.dir;
         b.push(c);
         // now and then a driver brakes for no reason: that is what starts the traffic waves
         if (c.kind === 'road' && now > c.brakeUntil && Math.random() < 0.0003) c.brakeUntil = now + 2500;
@@ -2861,7 +2857,7 @@
       // stretch with distance so they stay visible (about 1.5 px wide) from altitude
       let sw = Math.min(40, Math.max(1, car.d * 0.004));
       let sl = Math.min(4, Math.max(1, car.d * 0.0004));
-      if (car.type.lit === 'boat') { sw = sl = car.type.L > 150 ? 1 : Math.min(6, Math.max(1, car.d * 0.001)); }   // big ships keep their real size: scaling would push the lights off the hull   // ships are big: lights grow evenly, not sideways
+      if (car.type.lit === 'boat') { sw = sl = car.type.L > 150 ? 1 : Math.min(6, Math.max(1, car.d * 0.001)); }   // big ships keep their real size: scaling would push the lights off the hull
       Cesium.Cartesian3.fromElements(sl, sw, Math.min(3, sw), scratchS);
       Cesium.Matrix4.multiplyByScale(b.modelMatrix, scratchS, b.modelMatrix);
     }
@@ -2918,7 +2914,7 @@
       }
     }
 
-    // Rare vehicle highlighter (HL-BEGIN)
+    // Rare vehicle highlighter
     // A yellow ring on every rare vehicle that exists (it follows it, however far away it is), with its name and
     // distance. When it is off screen, a yellow arrow at the edge of the screen points the way. Plain page
     // elements over the game view, so distance and terrain in between do not matter.
@@ -2989,11 +2985,10 @@
           g.lab.style.display = 'block';
         }
       }
-      hlMap.forEach(function (g, c) {      // vehicles that are gone
+      hlMap.forEach(function (g, c) {
         if (g.seen !== frameNo) { g.ring.remove(); g.arrow.remove(); g.lab.remove(); hlMap.delete(c); }
       });
     }
-    /* (HL-END) */
 
     const AGL_HIDE_M = 4572, AGL_SHOW_M = 4300;   // 15,000 ft above the terrain; a little lower to come back so it never flickers
     let tooHigh = false, hiddenHigh = false, aglT = 0, camGround = 0;
@@ -3031,7 +3026,7 @@
       if (tooHigh) { if (!hiddenHigh) { hideEverything(); hiddenHigh = true; } hlHide(); return; }
       hiddenHigh = false;
       try { updateHighlight(ho); } catch (e) { hlHide(); }     // the highlighter must never be able to stop the traffic
-      const modelRange = cfg.radiusKm * 1200 + camH, mrRail = reachM('rail') * 1.2 + camH, mrBoat = reachM('boat') * 1.2 + camH;     // per kind: boats and trains are drawn from farther away     // cars only exist inside the radius; this just covers the camera being above you
+      const modelRange = cfg.radiusKm * 1200 + camH, mrRail = reachM('rail') * 1.2 + camH, mrBoat = reachM('boat') * 1.2 + camH;     // per kind: boats and trains are drawn from farther away; cars only exist inside the radius, so this just covers the camera being above you
       terrBudget = 80;    // terrain lookups allowed this frame
       const useDetail = terrainOK;   // detailed terrain heights (falls back to plain terrain if unavailable)
 
@@ -3169,8 +3164,7 @@
     }
     viewer.scene.preRender.addEventListener(frame);
 
-    // Slow tick (tiles, spawning, despawning)
-    // Auto-Configure (AUTO-BEGIN)
+    // Auto-Configure
     // Looks at the map data around you and picks radius, cars, trains and boats.
     // Dense city = smaller radius and lots of cars; countryside = bigger radius, fewer cars;
     // busy harbours = more boats. Time of day (local solar time) thins traffic at night.
@@ -3296,8 +3290,8 @@
       saveCfg();
     }
     if (cfg.mode === 'auto') autoReset();
-    /* (AUTO-END) */
 
+    // Slow tick (tiles, spawning, despawning)
     let tick = 0;
     let lastNightCheck = 0;
     function slowTick() {
@@ -3648,7 +3642,7 @@
       slider(sBoat, 'Boat height offset', 'waterOffset', -60, 60, 1, 'm');
       hint(sBoat, 'Boats float above or sink into the water? Nudge the offset.');
 
-      const sDiag = section('Advanced', false);        // the long diagnostics text lives here, at the bottom
+      const sDiag = section('Advanced', false);
       statusEl = mk('div', 'lw-status', '');
       sDiag.appendChild(statusEl);
       const copyBtn = mk('div', 'lw-tab', 'Copy diagnostic info');
